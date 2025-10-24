@@ -1,4 +1,4 @@
-# Chatzy AI Document Verification POC
+# AI Document Verification POC
 
 Production-ready POC: FastAPI backend + React/Tailwind frontend. Extracts OCR with Google Vision (API key), structures entities via OpenAI, validates across 7 rules, and shows a polished dashboard with OCR previews.
 
