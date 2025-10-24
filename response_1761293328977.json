@@ -1,0 +1,74 @@
+{
+  "person_id": "P003",
+  "extracted_data": {
+    "government_id": {
+      "type": "government_id",
+      "extracted": {
+        "full_name": "Amara Oak",
+        "fathers_name": "Isaac Oak",
+        "date_of_birth": "1979-11-21",
+        "address": "H.No. 62. Aggarwal Chowk, Oral, Tripura-814893",
+        "phone_number": "+912528809570",
+        "email": null,
+        "aadhaar": "543039117182",
+        "pan": null,
+        "employee_id": null,
+        "account_number": null
+      }
+    },
+    "bank_statement": {
+      "type": "bank_statement",
+      "extracted": {
+        "full_name": "Amara Oak",
+        "fathers_name": null,
+        "date_of_birth": "1979-11-21",
+        "address": "H.No. 62 Aggarwal Chowk, Orai, Tripura, PIN: 814893",
+        "phone_number": "+917871331509",
+        "email": null,
+        "aadhaar": null,
+        "pan": null,
+        "employee_id": null,
+        "account_number": null
+      }
+    },
+    "employment_letter": {
+      "type": "employment_letter",
+      "extracted": {
+        "full_name": "Amara Oak",
+        "fathers_name": "Isaac Oak",
+        "date_of_birth": "1979-11-21",
+        "address": "House No. H.No. 62, Aggarwal Chowk, Orai-814893, Tripura",
+        "phone_number": "+918012345678",
+        "email": "amara.cak@gmail.com",
+        "aadhaar": null,
+        "pan": "QHMBN27821",
+        "employee_id": "EMP3465",
+        "account_number": null
+      }
+    }
+  },
+  "verification_results": {
+    "rule_1_name_match": {
+      "status": "PASS"
+    },
+    "rule_2_dob_match": {
+      "status": "PASS"
+    },
+    "rule_3_address_match": {
+      "status": "PASS"
+    },
+    "rule_4_phone_match": {
+      "status": "FAIL"
+    },
+    "rule_5_father_name_match": {
+      "status": "PASS"
+    },
+    "rule_6_pan_format": {
+      "status": "FAIL"
+    },
+    "rule_7_aadhaar_format": {
+      "status": "PASS"
+    }
+  },
+  "overall_status": "FAILED"
+}
