@@ -18,6 +18,7 @@ class ExtractedEntity(BaseModel):
     pan: Optional[str] = None
     employee_id: Optional[str] = None
     account_number: Optional[str] = None
+    designation: Optional[str] = None  # added for employment letter
 
 class DocumentData(BaseModel):
     type: DocumentType

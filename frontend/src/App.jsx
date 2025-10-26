@@ -91,13 +91,13 @@ export default function App() {
     if (!data?.verification_results) return [];
     const vr = data.verification_results;
     return [
-      ["Name match", vr.rule_1_name_match?.status],
-      ["DOB match", vr.rule_2_dob_match?.status],
-      ["Address match (pincode)", vr.rule_3_address_match?.status],
-      ["Phone match", vr.rule_4_phone_match?.status],
-      ["Father name match", vr.rule_5_father_name_match?.status],
-      ["PAN format present", vr.rule_6_pan_format?.status],
-      ["Aadhaar format present", vr.rule_7_aadhaar_format?.status]
+      ["Name match (all docs)", vr.rule_1_name_match?.status],
+      ["DOB match (all docs)", vr.rule_2_dob_match?.status],
+      ["Address pincode match (all docs)", vr.rule_3_address_match?.status],
+      ["Phone match (GovID vs Bank)", vr.rule_4_phone_match?.status],
+      ["Father name match (GovID vs Employment)", vr.rule_5_father_name_match?.status],
+      ["PAN format (Employment only)", vr.rule_6_pan_format?.status],
+      ["Aadhaar format (GovID only)", vr.rule_7_aadhaar_format?.status],
     ];
   }, [data]);
 

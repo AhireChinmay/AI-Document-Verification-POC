@@ -22,7 +22,8 @@ class LLMService:
             "no markdown, no prose). If a field is missing, use null."
         )
         user_prompt = (
-            "Extract the following fields from the text. Output JSON only with these keys:\n"
+            "You will receive OCR text from one of: government_id, bank_statement, employment_letter.\n"
+            "Map synonyms into these exact JSON keys and return JSON only:\n"
             "{\n"
             '  "full_name": "string or null",\n'
             '  "fathers_name": "string or null",\n'
@@ -33,9 +34,14 @@ class LLMService:
             '  "aadhaar": "12 digits or null",\n'
             '  "pan": "AAAAA9999A or null",\n'
             '  "employee_id": "string or null",\n'
-            '  "account_number": "string or null"\n'
+            '  "account_number": "string or null",\n'
+            '  "designation": "string or null"\n'
             "}\n"
-            "Normalize DOB to YYYY-MM-DD; fix common OCR confusions (o/0, l/1, S/5, B/8). "
+            "Synonym mapping rules:\n"
+            "- Bank statement: name_of_account_holder -> full_name; account_number -> account_number; date_of_birth -> date_of_birth; phone_number -> phone_number; address -> address.\n"
+            "- Employment letter: name_of_employee -> full_name; fathers_name -> fathers_name; Date_of_birth -> date_of_birth; Employee_id -> employee_id; designation -> designation; PAN_number -> pan; email -> email; address -> address.\n"
+            "- Government ID: name -> full_name; fathers_name -> fathers_name; date_of_birth -> date_of_birth; Aadhar_number/Aadhaar -> aadhaar; address -> address; phone_number -> phone_number.\n"
+            "Normalize DOB to YYYY-MM-DD, Indian phone to +91, fix common OCR confusions (o/0, l/1, S/5, B/8), and set missing fields to null.\n"
             "Text:\n" + ocr_text[:4000]
         )
 

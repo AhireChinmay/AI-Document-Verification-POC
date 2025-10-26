@@ -1,7 +1,7 @@
 from typing import Dict, Optional
 import re
 from datetime import datetime
-from app.models import VerificationRule, ExtractedEntity, VerificationResults, DocumentData
+from app.models import VerificationRule, ExtractedEntity, VerificationResults, DocumentData, DocumentType
 
 class ValidationService:
     @staticmethod
@@ -49,42 +49,79 @@ class ValidationService:
             return False
         return bool(re.fullmatch(r'\d{12}', aadhaar))
 
+# this is rules
+    def _collect(self, docs: Dict[str, DocumentData], doc_type: DocumentType) -> Optional[ExtractedEntity]:
+        for k, v in docs.items():
+            if v and v.type == doc_type:
+                return v.extracted
+        return None
+
     def apply_rules(self, docs: Dict[str, DocumentData]) -> VerificationResults:
-        entities = [d.extracted for d in docs.values() if d and d.extracted]
-        if not entities:
-            fail = VerificationRule(status="FAIL")
-            return VerificationResults(
-                rule_1_name_match=fail, rule_2_dob_match=fail, rule_3_address_match=fail,
-                rule_4_phone_match=fail, rule_5_father_name_match=fail,
-                rule_6_pan_format=fail, rule_7_aadhaar_format=fail
-            )
+        gov = self._collect(docs, DocumentType.GOVERNMENT_ID)
+        bank = self._collect(docs, DocumentType.BANK_STATEMENT)
+        empl = self._collect(docs, DocumentType.EMPLOYMENT_LETTER)
 
-        names = [self.normalize_name(e.full_name) for e in entities if e.full_name]
-        rule_1 = VerificationRule(status="PASS" if names and len(set(names)) <= 1 else "FAIL")
+        # R1: Name match across all three (need at least 2 present)
+        names = []
+        for e in (gov, bank, empl):
+            if e and e.full_name:
+                names.append(self.normalize_name(e.full_name))
+        rule_1 = VerificationRule(
+            status="PASS" if len(names) >= 2 and len(set(names)) == 1 else "FAIL"
+        )
 
-        dobs = [self.normalize_dob(e.date_of_birth) for e in entities if e.date_of_birth]
-        dobs = [d for d in dobs if d]
-        rule_2 = VerificationRule(status="PASS" if dobs and len(set(dobs)) <= 1 else "FAIL")
+        # R2: DOB match across all three (need at least 2 present)
+        dobs = []
+        for e in (gov, bank, empl):
+            if e and e.date_of_birth:
+                nd = self.normalize_dob(e.date_of_birth)
+                if nd:
+                    dobs.append(nd)
+        rule_2 = VerificationRule(
+            status="PASS" if len(dobs) >= 2 and len(set(dobs)) == 1 else "FAIL"
+        )
 
-        pincodes = []
-        for e in entities:
-            comp = self.parse_address_components(e.address)
-            if comp.get('pincode'):
-                pincodes.append(comp['pincode'])
-        rule_3 = VerificationRule(status="PASS" if pincodes and len(set(pincodes)) <= 1 else "FAIL")
+        # R3: Address match by pincode across all three (need at least 2 present)
+        pins = []
+        for e in (gov, bank, empl):
+            if e and e.address:
+                comp = self.parse_address_components(e.address)
+                if comp.get("pincode"):
+                    pins.append(comp["pincode"])
+        rule_3 = VerificationRule(
+            status="PASS" if len(pins) >= 2 and len(set(pins)) == 1 else "FAIL"
+        )
 
-        phones = [self.normalize_phone(e.phone_number) for e in entities if e.phone_number]
-        phones = [p for p in phones if p]
-        rule_4 = VerificationRule(status="PASS" if phones and len(set(phones)) <= 1 else "FAIL")
+        # R4: Phone match only between government_id and bank_statement
+        phone_vals = []
+        for e in (gov, bank):  # employment letter excluded by spec
+            if e and e.phone_number:
+                phone_vals.append(self.normalize_phone(e.phone_number))
+        # Need both present and equal
+        rule_4 = VerificationRule(
+            status="PASS" if len(phone_vals) == 2 and len(set(phone_vals)) == 1 else "FAIL"
+        )
 
-        fnames = [self.normalize_name(e.fathers_name) for e in entities if e.fathers_name]
-        rule_5 = VerificationRule(status="PASS" if fnames and len(set(fnames)) <= 1 else "FAIL")
+        # R5: Father's name match only between government_id and employment_letter
+        father_vals = []
+        for e in (gov, empl):  # bank statement excluded by spec
+            if e and e.fathers_name:
+                father_vals.append(self.normalize_name(e.fathers_name))
+        rule_5 = VerificationRule(
+            status="PASS" if len(father_vals) == 2 and len(set(father_vals)) == 1 else "FAIL"
+        )
 
-        pans = [e.pan for e in entities if e.pan]
-        rule_6 = VerificationRule(status="PASS" if any(self.validate_pan(p) for p in pans) else "FAIL")
+        # R6: PAN format must be valid if present in employment_letter only
+        pan_ok = False
+        if empl and empl.pan:
+            pan_ok = self.validate_pan(empl.pan)
+        rule_6 = VerificationRule(status="PASS" if pan_ok else "FAIL")
 
-        aads = [e.aadhaar for e in entities if e.aadhaar]
-        rule_7 = VerificationRule(status="PASS" if any(self.validate_aadhaar(a) for a in aads) else "FAIL")
+        # R7: Aadhaar format must be valid if present in government_id only
+        aadhaar_ok = False
+        if gov and gov.aadhaar:
+            aadhaar_ok = self.validate_aadhaar(gov.aadhaar)
+        rule_7 = VerificationRule(status="PASS" if aadhaar_ok else "FAIL")
 
         return VerificationResults(
             rule_1_name_match=rule_1,
